@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Roket</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#9fb0c4;color:#fff;
+    font-family:system-ui,-apple-system,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+  .card{background:rgba(10,20,35,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    border-radius:14px;padding:8px 12px}
+
+  #leftCol{position:fixed;left:calc(env(safe-area-inset-left,0px) + 12px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+    display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+  #hud{font-size:13px;line-height:1.55}
+  #hud span{display:inline-block;min-width:58px;opacity:.75}
+  #hud b{font-size:17px;font-variant-numeric:tabular-nums}
+  #stick{position:relative;width:112px;height:112px;border-radius:50%;padding:0;touch-action:none;
+    background:
+      linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22)) center/1px 70% no-repeat,
+      linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22)) center/70% 1px no-repeat,
+      rgba(10,20,35,.45)}
+  #knob{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;
+    border-radius:50%;background:rgba(255,255,255,.88);pointer-events:none}
+
+  #rightCol{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+    display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+  #panel{width:min(52vw,250px);padding:10px 14px}
+  #btnLevel{width:52px;height:52px;border-radius:50%;padding:0;display:grid;place-items:center;touch-action:manipulation}
+  #btnLevel:active{background:rgba(255,255,255,.92);color:#12203a}
+  #warn{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:none;pointer-events:none;
+    white-space:nowrap;text-align:center;font-weight:800;font-size:16px;padding:6px 14px;border-radius:10px;
+    background:rgba(220,30,20,.9);animation:blink .4s steps(2,start) infinite}
+  #warnD{display:block;font-size:13px}
+  @keyframes blink{50%{opacity:.4}}
+  #mmark{position:fixed;left:0;top:0;width:20px;height:20px;margin:-10px 0 0 -10px;display:none;pointer-events:none;
+    background:#ff9d00;border:2px solid #fff;border-radius:50%;box-shadow:0 0 12px 4px #ff5a00;will-change:transform}
+  #tmark{position:fixed;left:0;top:0;pointer-events:none;display:none;will-change:transform}
+  #tmark i{position:absolute;width:30px;height:30px;left:-15px;top:-15px;border:3px solid #ff2f1f;border-radius:50%}
+  #tmark i::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ff2f1f}
+  #tmarkD{position:absolute;top:17px;left:-40px;width:80px;text-align:center;font-size:12px;font-weight:700;
+    color:#ff4d3d;text-shadow:0 1px 3px #000}
+  label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px;margin:6px 0}
+  label b{font-variant-numeric:tabular-nums}
+  input[type=range]{grid-column:1/-1;width:100%;accent-color:#fff;margin:4px 0 0}
+
+  #btns{position:fixed;left:calc(env(safe-area-inset-left,0px) + 12px);
+    top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  #btns .row{display:flex;gap:8px}
+  .btn{font:inherit;font-size:14px;color:#fff;background:rgba(10,20,35,.5);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:8px 14px}
+  .btn.on{background:rgba(255,255,255,.92);color:#12203a;border-color:transparent}
+
+  #hint{position:fixed;left:0;right:0;top:22%;text-align:center;font-size:16px;line-height:1.5;
+    white-space:pre-line;text-shadow:0 1px 6px rgba(0,0,0,.55);pointer-events:none}
+  #map{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);
+    right:calc(env(safe-area-inset-right,0px) + 12px);width:112px;height:112px;
+    border-radius:14px;background:rgba(10,20,35,.5);pointer-events:none}
+  #cross{position:fixed;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;
+    border:2px solid rgba(255,255,255,.8);border-radius:50%;pointer-events:none;display:none}
+  #cross::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;
+    border-radius:50%;background:#fff}
+  #cmd{position:fixed;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;
+    border:2px solid #7dffb0;border-radius:3px;pointer-events:none;display:none;will-change:transform}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="map"></canvas>
+<div id="cross"></div>
+<div id="cmd"></div>
+<div id="tmark"><i></i><span id="tmarkD"></span></div>
+<div id="hint"></div>
+<div id="warn">⚠ FÜZE! MANEVRA YAP<span id="warnD"></span></div>
+<div id="mmark"></div>
+
+<div id="btns">
+  <button id="btnView" class="btn">Roket bakışı</button>
+  <div class="row">
+    <button id="btnPlane" class="btn">Uçak modu</button>
+    <button id="btnTank" class="btn">Tank modu</button>
+  </div>
+</div>
+
+<div id="leftCol">
+  <div id="stick" class="card"><div id="knob"></div></div>
+  <div id="hud" class="card">
+    <div><span>Hız</span><b id="spd">0</b> m/s</div>
+    <div><span>İrtifa</span><b id="alt">0</b> m</div>
+    <div><span>Burun</span><b id="pitch">90</b>°</div>
+    <div><span id="tgtLbl">Hedef</span><b id="tgt">0</b> m</div>
+    <div id="rowPA" style="display:none"><span>Uçak irt.</span><b id="pAlt">0</b> m</div>
+  </div>
+</div>
+
+<div id="rightCol">
+<button id="btnLevel" class="btn" aria-label="Kamerayı düzelt" title="Kamerayı düzelt">
+  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="12" cy="12" r="9"/><path d="M3 12h5l4 3 4-3h5"/><path d="M12 6v3"/></svg>
+</button>
+<div id="panel" class="card">
+  <label><span>İtki</span><b id="vT"></b>
+    <input id="sT" type="range" min="20" max="1000" step="5" value="50"></label>
+  <label><span>Ağırlık</span><b id="vW"></b>
+    <input id="sW" type="range" min="100" max="800" step="10" value="300"></label>
+  <label><span>Ağırlık merkezi</span><b id="vC"></b>
+    <input id="sC" type="range" min="25" max="90" step="1" value="50"></label>
+</div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
